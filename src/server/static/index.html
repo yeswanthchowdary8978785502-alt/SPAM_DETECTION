@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MailShield AI — Enterprise NLP Email Spam &amp; Phishing Forensic Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="glow-orb orb-1"></div>
+  <div class="glow-orb orb-2"></div>
+
+  <div class="app-shell">
+    <!-- TOP NAVIGATION -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-shield" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-wrap">
+            <h1>MailShield AI</h1>
+            <span class="version-tag">v2.5 PRO</span>
+          </div>
+          <p class="subtitle">NLP Forensic Engine &bull; Dual TF-IDF &bull; URL/Header Heuristics &bull; Gemini 2.5</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="status-badge" id="engineStatusBadge" title="Pipeline Status">
+          <span class="live-dot"></span>
+          <span id="modelStatusText">Engine: Ready</span>
+        </div>
+        <div class="status-badge gemini-badge" id="geminiLiveBadge" title="Google Gemini Status">
+          <span class="sparkle">&#10022;</span>
+          <span id="geminiBadgeText">Gemini 2.5: Active</span>
+        </div>
+        <button class="btn btn-glass" id="geminiKeyBtn" type="button" title="Configure or update Gemini API key">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          API Key
+        </button>
+      </div>
+    </header>
+
+    <!-- GEMINI KEY DRAWER -->
+    <section class="gemini-drawer hidden" id="geminiDrawer">
+      <div class="drawer-inner">
+        <div class="drawer-text">
+          <div class="drawer-header-row">
+            <span class="sparkle-lg">&#10022;</span>
+            <strong>Google Gemini 2.5 Flash API Key</strong>
+          </div>
+          <p>Your API key is currently loaded from <code>.env</code>. You can also override it directly for this browser session.</p>
+        </div>
+        <div class="drawer-controls">
+          <input type="password" id="geminiKeyInput" placeholder="Paste AIzaSy... API key" autocomplete="off" />
+          <button class="btn btn-primary" id="saveGeminiKeyBtn" type="button">Apply Key</button>
+          <button class="btn btn-ghost" id="clearGeminiKeyBtn" type="button">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-link active" data-tab="inspector" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Email Threat Inspector</span>
+      </button>
+      <button class="tab-link" data-tab="batch" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Batch CSV Threat Scanner</span>
+      </button>
+      <button class="tab-link" data-tab="metrics" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Model &amp; F1 Benchmarks</span>
+      </button>
+      <button class="tab-link" data-tab="architecture" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span>Project Architecture</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: THREAT INSPECTOR -->
+    <main class="tab-panel active" id="tab-inspector">
+      <!-- QUICK DEMO PRESETS -->
+      <div class="preset-strip">
+        <div class="preset-label">
+          <span class="preset-icon">&#9889;</span>
+          <span>Quick Demo Presets:</span>
+        </div>
+        <div class="preset-buttons" id="presetButtons"></div>
+        <label class="btn btn-outline upload-eml-btn" title="Inspect raw .eml file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload .eml
+          <input type="file" id="emlFileInput" accept=".eml,.txt" hidden />
+        </label>
+      </div>
+
+      <div class="inspector-layout">
+        <!-- INPUT COLUMN -->
+        <section class="card input-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>Email Payload Under Inspection</h2>
+              <p class="card-sub">Extracts natural language tokens, separates URLs, and parses RFC-5322 headers</p>
+            </div>
+            <label class="toggle-switch" title="Toggle real-time Gemini AI SOC analyst explanation">
+              <input type="checkbox" id="useGeminiToggle" checked />
+              <span class="slider"></span>
+              <span class="toggle-label"><span class="sparkle">&#10022;</span> Gemini 2.5 Analyst</span>
+            </label>
+          </div>
+
+          <!-- DRAG & DROP FILE UPLOAD AREA -->
+          <div class="file-dropzone" id="fileDropzone" title="Click or drag any email file here">
+            <div class="dropzone-inner">
+              <div class="dropzone-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="dropzone-copy">
+                <strong>Click to browse or Drag &amp; Drop file here</strong>
+                <span>Supports <code>.eml</code>, <code>.txt</code>, <code>.csv</code>, <code>.html</code> files</span>
+              </div>
+            </div>
+            <input type="file" id="generalFileInput" accept=".eml,.txt,.csv,.html" hidden />
+          </div>
+
+          <!-- FILE LOADED STATUS BADGE -->
+          <div class="file-loaded-banner hidden" id="fileLoadedBanner">
+            <div class="file-banner-left">
+              <span class="file-badge-icon">&#128196;</span>
+              <div class="file-details">
+                <strong id="loadedFileName">sample_email.eml</strong>
+                <span class="file-meta" id="loadedFileMeta">14.2 KB &bull; Auto-extracted into fields below</span>
+              </div>
+            </div>
+            <div class="file-banner-actions">
+              <span class="badge-success">&#10003; Loaded</span>
+              <button type="button" class="btn-remove-file" id="removeFileBtn" title="Clear file">&times;</button>
+            </div>
+          </div>
+
+          <form id="analyzeForm">
+            <div class="field">
+              <div class="field-header">
+                <label for="subjectInput">Subject Header</label>
+                <span class="field-hint" id="subjectLenHint">0 chars</span>
+              </div>
+              <input type="text" id="subjectInput" placeholder="e.g. URGENT: Your PayPal Account Has Been Suspended!" autocomplete="off" />
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="bodyInput">Email Body (Plain Text or HTML)</label>
+                <span class="field-hint" id="bodyWordHint">0 words</span>
+              </div>
+              <textarea id="bodyInput" rows="8" placeholder="Paste the full email body here. URLs will be separated to prevent TF-IDF noise..."></textarea>
+            </div>
+
+            <details class="headers-accordion" id="headersCollapse">
+              <summary>
+                <div class="accordion-title">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  <span>Advanced: Raw RFC-5322 Headers (SPF, DKIM, DMARC, Return-Path)</span>
+                </div>
+                <span class="accordion-badge">Optional</span>
+              </summary>
+              <div class="field" style="margin-top: 12px;">
+                <textarea id="headersInput" rows="5" placeholder="From: Security Desk &lt;security@paypa1-verify.xyz&gt;&#10;Reply-To: bounce@mailer-unknown.top&#10;Authentication-Results: mx.local; spf=fail; dkim=fail; dmarc=fail&#10;Received: from relay1.mailer-unknown.top by mx.receiver.local"></textarea>
+              </div>
+            </details>
+
+            <div class="form-actions">
+              <button class="btn btn-primary btn-lg" type="submit" id="analyzeBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span>Run Threat Analysis</span>
+              </button>
+              <button class="btn btn-ghost" type="button" id="clearFormBtn">Clear</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- RESULTS COLUMN -->
+        <section class="results-column" id="resultsColumn">
+          <!-- EMPTY STATE -->
+          <div class="card empty-state" id="emptyState">
+            <div class="radar-pulse">
+              <div class="pulse-ring ring-1"></div>
+              <div class="pulse-ring ring-2"></div>
+              <div class="radar-icon">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              </div>
+            </div>
+            <h3>Inspection Engine Ready</h3>
+            <p>Click one of the <strong>Quick Demo Presets</strong> above or paste an email to trigger multi-signal analysis (Dual TF-IDF + URL Forensics + Header Audit + Gemini 2.5 SOC Report).</p>
+          </div>
+
+          <!-- RESULTS STACK -->
+          <div class="results-stack hidden" id="resultsStack">
+            <!-- HERO VERDICT & CONFIDENCE GAUGE -->
+            <div class="card verdict-card" id="verdictCard">
+              <div class="verdict-banner" id="verdictBanner">
+                <div class="verdict-left">
+                  <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 120 120">
+                      <circle class="gauge-track" cx="60" cy="60" r="50" />
+                      <circle class="gauge-value" id="gaugeFill" cx="60" cy="60" r="50" />
+                    </svg>
+                    <div class="gauge-content">
+                      <span class="gauge-number" id="confidencePct">0.0%</span>
+                      <span class="gauge-caption">CONFIDENCE</span>
+                    </div>
+                  </div>
+
+                  <div class="verdict-headings">
+                    <div class="pill-group">
+                      <span class="badge verdict-badge" id="verdictBadge">--</span>
+                      <span class="badge risk-tier-badge" id="riskBadge">--</span>
+                    </div>
+                    <h3 class="verdict-title" id="verdictTitle">Analyzing telemetry...</h3>
+                    <p class="model-footnote" id="modelCaption">Pipeline: CalibratedLinearSVC &bull; Dual TF-IDF</p>
+                  </div>
+                </div>
+
+                <div class="verdict-right">
+                  <div class="prob-card">
+                    <div class="prob-header">
+                      <span>Probabilistic Distribution</span>
+                    </div>
+                    <div class="prob-dual-bar">
+                      <div class="bar-ham" id="hamProbBar" style="width: 50%" title="Ham Probability"></div>
+                      <div class="bar-spam" id="spamProbBar" style="width: 50%" title="Spam Probability"></div>
+                    </div>
+                    <div class="prob-legend">
+                      <span class="leg-ham">Ham: <strong id="hamProbText">50%</strong></span>
+                      <span class="leg-spam">Spam: <strong id="spamProbText">50%</strong></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- GEMINI SOC ANALYST CARD -->
+            <div class="card gemini-card hidden" id="geminiCard">
+              <div class="card-header">
+                <div class="gemini-header-left">
+                  <div class="ai-sparkle-icon">
+                    <span class="sparkle">&#10022;</span>
+                  </div>
+                  <div>
+                    <h3>Gemini 2.5 SOC Threat Intelligence</h3>
+                    <span class="gemini-model-tag" id="geminiModelPill">gemini-2.5-flash</span>
+                  </div>
+                </div>
+                <button class="btn btn-glass btn-sm" id="copySocReportBtn" type="button" title="Copy markdown threat advisory">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  Copy Report
+                </button>
+              </div>
+
+              <div class="gemini-content">
+                <div class="gemini-narrative-box">
+                  <span class="box-tag">Threat Narrative</span>
+                  <p class="gemini-summary" id="geminiSummary"></p>
+                </div>
+                <div class="gemini-action-box" id="geminiActionBox">
+                  <div class="action-icon">&#9888;</div>
+                  <div>
+                    <strong>Incident Response Recommendation:</strong>
+                    <span id="geminiActionText"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- URL SEPARATION & FORENSIC SCANNER -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <h3>URL Separation &amp; Threat Forensics</h3>
+                  <p class="card-sub">Extracts URLs to isolate lexical body tokens; scans host, TLD, shorteners &amp; IP hosts</p>
+                </div>
+                <span class="status-tag" id="urlScorePill">Risk: 0 / 100</span>
+              </div>
+              <div id="urlListContainer" class="url-cards-grid"></div>
+            </div>
+
+            <!-- EMAIL HEADER AUDIT MATRIX -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <h3>RFC-5322 Header &amp; Domain Spoofing Audit</h3>
+                  <p class="card-sub">Analyzes SPF, DKIM, DMARC, Return-Path consistency &amp; Received hop traces</p>
+                </div>
+                <span class="status-tag" id="headerScorePill">Risk: 0 / 100</span>
+              </div>
+              <div class="auth-matrix" id="authGrid"></div>
+              <div class="header-findings-wrap">
+                <span class="findings-heading">Forensic Header Observations:</span>
+                <ul class="findings-list" id="headerFindings"></ul>
+              </div>
+            </div>
+
+            <!-- NLP TF-IDF & PSYCHOLOGICAL TRIGGERS -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <h3>TF-IDF Feature Drivers &amp; Psychological Triggers</h3>
+                  <p class="card-sub">Explaining token contributions and urgency/financial deception keyword signals</p>
+                </div>
+              </div>
+              <div class="lexical-triggers">
+                <span class="sub-label">Trigger Phrases Detected:</span>
+                <div class="chips-container" id="keywordChips"></div>
+              </div>
+              <div class="tfidf-container">
+                <span class="sub-label">Top Contributing TF-IDF Vectors:</span>
+                <div class="tfidf-bars-list" id="tfidfBars"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 2: BATCH CSV SCANNER -->
+    <main class="tab-panel" id="tab-batch">
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2>Asynchronous Batch CSV Email Threat Scanner</h2>
+            <p class="card-sub">High-throughput concurrent evaluation via <code>aiohttp</code> non-blocking workers. Upload any CSV with <code>body</code> or <code>text</code>.</p>
+          </div>
+          <button class="btn btn-primary" id="triggerBatchBrowseBtn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Choose CSV File
+          </button>
+        </div>
+
+        <!-- BATCH DROPZONE -->
+        <div class="file-dropzone batch-dropzone" id="batchDropzone" title="Click or drop your CSV file here">
+          <div class="dropzone-inner">
+            <div class="dropzone-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <div class="dropzone-copy">
+              <strong>Drag &amp; drop a CSV email dataset here, or click to browse</strong>
+              <span>Processes up to 200 records asynchronously &bull; Columns: <code>body</code>/<code>text</code>, optional <code>subject</code>, <code>headers</code></span>
+            </div>
+          </div>
+          <input type="file" id="batchCsvInput" accept=".csv,.txt" hidden />
+        </div>
+
+        <!-- BATCH STATUS BANNER -->
+        <div class="file-loaded-banner hidden" id="batchLoadedBanner">
+          <div class="file-banner-left">
+            <span class="file-badge-icon">&#128196;</span>
+            <div class="file-details">
+              <strong id="batchFileName">emails.csv</strong>
+              <span class="file-meta" id="batchFileMeta">Ready to scan</span>
+            </div>
+          </div>
+          <div class="file-banner-actions">
+            <span class="badge-success" id="batchStatusPill">Loaded</span>
+          </div>
+        </div>
+
+        <div class="batch-kpis hidden" id="batchKpis">
+          <div class="stat-card">
+            <span class="stat-label">Total Emails</span>
+            <strong class="stat-num" id="kpiTotal">0</strong>
+          </div>
+          <div class="stat-card danger">
+            <span class="stat-label">Spam / Phishing</span>
+            <strong class="stat-num" id="kpiSpam">0</strong>
+          </div>
+          <div class="stat-card safe">
+            <span class="stat-label">Clean (Ham)</span>
+            <strong class="stat-num" id="kpiHam">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Avg Confidence</span>
+            <strong class="stat-num" id="kpiAvgConf">0.0%</strong>
+          </div>
+        </div>
+
+        <div class="table-container hidden" id="batchTableWrap">
+          <table class="styled-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Subject Excerpt</th>
+                <th>Verdict</th>
+                <th>Confidence</th>
+                <th>Risk Tier</th>
+                <th>URLs</th>
+                <th>URL Risk</th>
+                <th>Header Risk</th>
+              </tr>
+            </thead>
+            <tbody id="batchTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3: MODEL & F1 BENCHMARKS -->
+    <main class="tab-panel" id="tab-metrics">
+      <div class="metrics-grid">
+        <section class="card banner-card">
+          <div class="card-header">
+            <div>
+              <h2>Imbalanced Classification &amp; F1-Score Benchmarks</h2>
+              <p class="card-sub" id="metricNote"></p>
+            </div>
+            <span class="badge badge-winner" id="bestModelPill">Winning Model: --</span>
+          </div>
+          <div class="kpi-row" id="testKpis"></div>
+        </section>
+
+        <div class="two-col-metrics">
+          <section class="card">
+            <h3>Validation Tournament (Ranked by Spam F1)</h3>
+            <p class="card-sub">Models trained on stratified 70% Train, evaluated on 15% Validation split:</p>
+            <div id="modelComparisonList" class="tournament-list"></div>
+          </section>
+
+          <section class="card">
+            <h3>Held-Out Test Confusion Matrix (15% Split)</h3>
+            <p class="card-sub">Final unbiased evaluation on completely unseen test data:</p>
+            <div class="cm-diagram" id="confusionMatrixGrid"></div>
+            <div class="dataset-meta-box" id="splitSummary"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 4: ARCHITECTURE & ENGINEERING -->
+    <main class="tab-panel" id="tab-architecture">
+      <div class="arch-grid">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>B.Tech NLP Project Architecture &amp; Data Pipeline</h2>
+              <p class="card-sub">Industry-grade engineering for solving real-world spam and phishing evasion</p>
+            </div>
+          </div>
+
+          <div class="arch-flow">
+            <div class="flow-step">
+              <div class="step-num">01</div>
+              <div class="step-body">
+                <h4>Raw Email Ingestion</h4>
+                <p>Accepts plaintext, HTML, or raw RFC-5322 <code>.eml</code> messages. Normalizes character encodings and handles multi-part MIME payloads.</p>
+              </div>
+            </div>
+            <div class="flow-connector">&#8595;</div>
+            <div class="flow-step">
+              <div class="step-num">02</div>
+              <div class="step-body">
+                <h4>URL Separation &amp; Sanitization</h4>
+                <p>Regex isolates URLs from natural text before tokenization. Prevents random URL hashes from corrupting the linguistic TF-IDF vocabulary while feeding a dedicated URL token pipeline.</p>
+              </div>
+            </div>
+            <div class="flow-connector">&#8595;</div>
+            <div class="flow-step">
+              <div class="step-num">03</div>
+              <div class="step-body">
+                <h4>Multi-Modal Feature Engineering</h4>
+                <p>1. <strong>Body TF-IDF</strong> (sublinear TF, 1-2 ngrams, 5,000 max features)<br/>
+                2. <strong>URL Token TF-IDF</strong> (domain &amp; path ngrams)<br/>
+                3. <strong>27 Scaled Numeric Signals</strong> (IP-in-URL, shortener count, risky TLDs, SPF/DKIM/DMARC flags, uppercase ratio, currency symbols).</p>
+              </div>
+            </div>
+            <div class="flow-connector">&#8595;</div>
+            <div class="flow-step">
+              <div class="step-num">04</div>
+              <div class="step-body">
+                <h4>Calibrated Ensemble &amp; F1 Selection</h4>
+                <p>Uses Platt-calibrated LinearSVC / Logistic Regression to output true posterior probability distributions (Confidence %) rather than hard binary outputs.</p>
+              </div>
+            </div>
+            <div class="flow-connector">&#8595;</div>
+            <div class="flow-step accent">
+              <div class="step-num">05</div>
+              <div class="step-body">
+                <h4>Async aiohttp Engine + Gemini 2.5 SOC Analyst</h4>
+                <p>Non-blocking asynchronous REST API with concurrent batch scanning and automated executive threat narrative generation via Google Gemini 2.5 Flash.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h3>API Integration Snippet</h3>
+          </div>
+          <div class="code-block">
+            <pre><code># Async Python Client Example
+import aiohttp, asyncio
+
+async def scan():
+    url = "http://127.0.0.1:8080/api/analyze"
+    payload = {
+        "subject": "URGENT: Password expired",
+        "body": "Login at http://192.168.1.9/login to retain access.",
+        "use_gemini": True
+    }
+    async with aiohttp.ClientSession() as s:
+        async with s.post(url, json=payload) as r:
+            result = await r.json()
+            print("Verdict:", result["label"])
+            print("Confidence:", result["confidence_pct"], "%")
+            print("Gemini Advisory:", result["gemini_analysis"]["summary"])
+
+asyncio.run(scan())</code></pre>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span>MailShield AI &bull; B.Tech Computer Science &amp; NLP Capstone Project</span>
+      <span>Powered by Python 3.14 &bull; aiohttp &bull; scikit-learn &bull; Google Gemini 2.5 Flash</span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
